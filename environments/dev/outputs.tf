@@ -8,3 +8,13 @@ output "sqs_dlq_arn" {
   description = "Dead-letter queue ARN (used later for CloudWatch DLQ alarm)"
   value       = aws_sqs_queue.jobs_dlq.arn
 }
+
+output "s3_public_bucket" {
+  description = "Public media S3 bucket name for ta-admin-api (STORAGE_BUCKET)"
+  value       = aws_s3_bucket.app["public"].bucket
+}
+
+output "s3_private_bucket" {
+  description = "Private documents S3 bucket name for ta-admin-api (STORAGE_PRIVATE_BUCKET)"
+  value       = aws_s3_bucket.app["private"].bucket
+}
