@@ -6,18 +6,18 @@ resource "random_password" "db" {
 
 # Tells RDS which private subnets it may live in (RDS requires >= 2 AZs)
 resource "aws_db_subnet_group" "postgres" {
-  name       = "ta-admin-${var.env}-db-subnets"
+  name       = "${local.name_prefix}-db-subnets"
   subnet_ids = values(aws_subnet.private)[*].id
 }
 
 resource "aws_db_instance" "postgres" {
-  identifier = "ta-admin-${var.env}-postgres"
+  identifier = "${local.name_prefix}-postgres"
 
   engine         = "postgres"
   engine_version = "16"
   instance_class = "db.t4g.micro"
 
-  allocated_storage = 20
+  allocated_storage = 20 # Dev Free Plan cap; set max_allocated_storage = 100 in company prod
   storage_type      = "gp3"
   storage_encrypted = true
 
@@ -31,4 +31,9 @@ resource "aws_db_instance" "postgres" {
 
   backup_retention_period = 1    # Free Plan max (we'll set 14–30 in company prod)
   skip_final_snapshot     = true # Dev only — set false + prevent_destroy = true in prod!
+
+  # Prevent AWS minor-version auto-upgrades from causing Terraform drift
+  lifecycle {
+    ignore_changes = [engine_version]
+  }
 }

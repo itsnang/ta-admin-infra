@@ -9,7 +9,7 @@ locals {
   # Plain config parameters stored in SSM ($0/mo)
   ssm_config = {
     DATABASE_HOST          = aws_db_instance.postgres.address
-    DATABASE_PORT          = "5432"
+    DATABASE_PORT          = tostring(aws_db_instance.postgres.port)
     DATABASE_USERNAME      = aws_db_instance.postgres.username
     DATABASE_NAME          = aws_db_instance.postgres.db_name
     DATABASE_SSL           = "true"
@@ -20,6 +20,10 @@ locals {
     SQS_REGION             = var.aws_region
     TRUST_PROXY            = "1"
     SWAGGER                = "true"
+    ADMIN_URL              = var.admin_url
+    CORS_ORIGINS           = var.admin_url
+    # Internal Docker network URL for ta-admin-next -> ta-admin-api
+    API_URL = "http://api:3000/api/v1"
   }
 
   # Encrypted SecureString secrets stored in SSM ($0/mo)

@@ -24,3 +24,19 @@ output "rds_endpoint" {
   description = "Private RDS Postgres hostname (reachable only from EC2 inside the VPC)"
   value       = aws_db_instance.postgres.address
 }
+
+
+output "ec2_instance_id" {
+  description = "EC2 instance ID (connect via AWS Console -> EC2 -> Session Manager)"
+  value       = aws_instance.app.id
+}
+
+output "ecr_api_url" {
+  description = "Private ECR repository URL for ta-admin-api"
+  value       = aws_ecr_repository.app["api"].repository_url
+}
+
+output "ecr_web_url" {
+  description = "Private ECR repository URL for ta-admin-next"
+  value       = aws_ecr_repository.app["web"].repository_url
+}
