@@ -18,3 +18,9 @@ output "s3_private_bucket" {
   description = "Private documents S3 bucket name for ta-admin-api (STORAGE_PRIVATE_BUCKET)"
   value       = aws_s3_bucket.app["private"].bucket
 }
+
+
+output "rds_endpoint" {
+  description = "Private RDS Postgres hostname (reachable only from EC2 inside the VPC)"
+  value       = aws_db_instance.postgres.address
+}
