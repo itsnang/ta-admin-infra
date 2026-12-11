@@ -13,8 +13,8 @@ resource "aws_sns_topic_subscription" "email" {
 data "archive_file" "telegram_alert" {
   count       = var.enable_telegram_alerts ? 1 : 0
   type        = "zip"
-  source_file = "${path.module}/lambda/telegram_alert.py"
-  output_path = "${path.module}/.terraform/telegram_alert.zip"
+  source_file = "${path.module}/lambda/telegram-alert.mjs"
+  output_path = "${path.module}/.terraform/telegram-alert.zip"
 }
 
 resource "aws_cloudwatch_log_group" "telegram_lambda" {
@@ -78,8 +78,8 @@ resource "aws_lambda_function" "telegram_alert" {
   count            = var.enable_telegram_alerts ? 1 : 0
   function_name    = "${local.name_prefix}-telegram-alert"
   role             = aws_iam_role.telegram_lambda[0].arn
-  handler          = "telegram_alert.handler"
-  runtime          = "python3.12"
+  handler          = "telegram-alert.handler"
+  runtime          = "nodejs22.x"
   architectures    = ["arm64"]
   memory_size      = 128
   timeout          = 10
