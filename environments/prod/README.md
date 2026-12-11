@@ -39,10 +39,14 @@ aws s3api put-public-access-block `
   --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
 ```
 
-## 3. Fill In Company Settings & Apply Terraform
+## 3. Build Go Lambda, Fill In Company Settings & Apply Terraform
 
 ```powershell
 cd environments\prod
+
+# Build the Go ARM64 Lambda binary (`bootstrap`)
+.\lambda\telegram-alert\build.ps1
+
 Copy-Item terraform.tfvars.example terraform.tfvars
 # Edit terraform.tfvars with your company domain, mail_from, alert_email, and GitHub org/repos
 

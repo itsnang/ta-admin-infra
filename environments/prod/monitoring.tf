@@ -9,11 +9,11 @@ resource "aws_sns_topic_subscription" "email" {
   endpoint  = var.alert_email
 }
 
-# ── SNS -> Lambda -> Telegram Bot ($0/mo under AWS Lambda Free Tier) ─────────
+# ── SNS -> Go ARM64 Lambda -> Telegram Bot ($0/mo under AWS Lambda Free Tier) ─
 data "archive_file" "telegram_alert" {
   count       = var.enable_telegram_alerts ? 1 : 0
   type        = "zip"
-  source_file = "${path.module}/lambda/telegram-alert.mjs"
+  source_file = "${path.module}/lambda/telegram-alert/bootstrap"
   output_path = "${path.module}/.terraform/telegram-alert.zip"
 }
 
@@ -78,8 +78,8 @@ resource "aws_lambda_function" "telegram_alert" {
   count            = var.enable_telegram_alerts ? 1 : 0
   function_name    = "${local.name_prefix}-telegram-alert"
   role             = aws_iam_role.telegram_lambda[0].arn
-  handler          = "telegram-alert.handler"
-  runtime          = "nodejs22.x"
+  handler          = "bootstrap"
+  runtime          = "provided.al2023"
   architectures    = ["arm64"]
   memory_size      = 128
   timeout          = 10
