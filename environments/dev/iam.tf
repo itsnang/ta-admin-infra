@@ -77,6 +77,7 @@ data "aws_iam_policy_document" "ec2_app" {
     resources = [
       "arn:aws:ssm:${var.aws_region}:${data.aws_caller_identity.current.account_id}:parameter/ta-admin/${var.env}",
       "arn:aws:ssm:${var.aws_region}:${data.aws_caller_identity.current.account_id}:parameter/ta-admin/${var.env}/*",
+      "arn:aws:ssm:${var.aws_region}:${data.aws_caller_identity.current.account_id}:parameter/ta-admin-infra/${var.env}/CLOUDFLARE_TUNNEL_TOKEN",
     ]
   }
 
