@@ -44,8 +44,8 @@ aws s3api put-public-access-block `
 ```powershell
 cd environments\prod
 
-# Build the Go ARM64 Lambda binary (`bootstrap`)
-.\lambda\telegram-alert\build.ps1
+# Build the shared Go ARM64 Lambda binary (`bootstrap`)
+..\..\lambda\telegram-alert\build.ps1
 
 Copy-Item terraform.tfvars.example terraform.tfvars
 # Edit terraform.tfvars with your company domain, mail_from, alert_email, and GitHub org/repos

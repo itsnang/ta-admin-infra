@@ -5,4 +5,4 @@
 !example.tfvars
 !*.tfvars.example
 crash.log
-environments/prod/lambda/*/bootstrap
+lambda/*/bootstrap

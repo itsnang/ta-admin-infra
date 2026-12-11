@@ -13,7 +13,7 @@ resource "aws_sns_topic_subscription" "email" {
 data "archive_file" "telegram_alert" {
   count       = var.enable_telegram_alerts ? 1 : 0
   type        = "zip"
-  source_file = "${path.module}/lambda/telegram-alert/bootstrap"
+  source_file = "${path.module}/../../lambda/telegram-alert/bootstrap"
   output_path = "${path.module}/.terraform/telegram-alert.zip"
 }
 

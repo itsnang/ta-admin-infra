@@ -30,7 +30,7 @@ curl -fsSL --retry 3 \
 dnf install -y /tmp/cloudflared.rpm
 rm -f /tmp/cloudflared.rpm
 
-# Bootstrap /opt/ta-admin so fresh prod EC2 is CI-ready immediately
+# Bootstrap /opt/ta-admin so fresh UAT/Prod EC2 is CI-ready immediately
 mkdir -p /opt/ta-admin
 echo "${compose_b64}" | base64 -d > /opt/ta-admin/docker-compose.yml
 echo "${deploy_b64}"  | base64 -d > /opt/ta-admin/deploy.sh
@@ -39,7 +39,7 @@ chmod 755 /opt/ta-admin/deploy.sh
 chown -R root:root /opt/ta-admin
 
 # Named Cloudflare Tunnel launcher: reads token from infra-only SSM path (never enters app .env or Terraform state)
-cat <<'LAUNCHER' > /usr/local/bin/start-cloudflared-prod.sh
+cat <<'LAUNCHER' > /usr/local/bin/start-cloudflared.sh
 #!/bin/bash
 set -euo pipefail
 TOKEN="$(aws ssm get-parameter \
@@ -56,16 +56,16 @@ fi
 
 exec "$(command -v cloudflared)" tunnel --no-autoupdate run --token "$TOKEN"
 LAUNCHER
-chmod 755 /usr/local/bin/start-cloudflared-prod.sh
+chmod 755 /usr/local/bin/start-cloudflared.sh
 
-cat <<EOF > /etc/systemd/system/cloudflared-prod.service
+cat <<EOF > /etc/systemd/system/cloudflared-${env}.service
 [Unit]
 Description=Cloudflare Named Tunnel (${env})
 After=network-online.target docker.service
 Wants=network-online.target
 
 [Service]
-ExecStart=/usr/local/bin/start-cloudflared-prod.sh
+ExecStart=/usr/local/bin/start-cloudflared.sh
 Restart=always
 RestartSec=30
 
@@ -74,4 +74,4 @@ WantedBy=multi-user.target
 EOF
 
 systemctl daemon-reload
-systemctl enable --now cloudflared-prod
+systemctl enable --now cloudflared-${env}

@@ -15,7 +15,7 @@ resource "aws_instance" "app" {
   vpc_security_group_ids = [aws_security_group.ec2.id]
   iam_instance_profile   = aws_iam_instance_profile.ec2.name
 
-  user_data = templatefile("${path.module}/user-data.sh", {
+  user_data = templatefile("${path.module}/../../deploy/user-data-named-tunnel.sh", {
     aws_region  = var.aws_region
     env         = var.env
     compose_b64 = base64encode(replace(file("${path.module}/../../deploy/docker-compose.yml"), "\r\n", "\n"))

@@ -1,0 +1,29 @@
+# Copy this file to `terraform.tfvars` (git-ignored) and fill in your UAT values before `terraform apply`.
+
+aws_region = "ap-southeast-1" # Singapore (mirrors prod)
+env        = "uat"
+
+# Compute & Database sizing (leaner than prod, identical architecture)
+ec2_instance_type        = "t4g.small"    # 2 GB RAM ARM64 Graviton
+db_instance_class        = "db.t4g.micro" # 1 GB RAM Postgres 16
+db_backup_retention_days = 7
+
+# App URLs & Email
+admin_url      = "https://uat-admin.yourcompany.com"
+cors_origins   = "https://uat-admin.yourcompany.com"
+mail_from      = "uat-noreply@yourcompany.com"
+mail_from_name = "T.A Coin Admin (UAT)"
+
+# Alerts: Telegram Bot (optional separate UAT group) + optional email
+enable_telegram_alerts = true
+alert_email            = ""
+
+# GitHub OIDC CI/CD
+# Keep false if UAT lives in the same AWS account as Prod (which already created the OIDC provider).
+# Set true if UAT has its own separate AWS account.
+create_github_oidc_provider = false
+
+github_deploy_repos = [
+  "repo:YOUR_ORG/ta-admin-api:ref:refs/heads/uat",
+  "repo:YOUR_ORG/ta-admin:ref:refs/heads/uat",
+]
