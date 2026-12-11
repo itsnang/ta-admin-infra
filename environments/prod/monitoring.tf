@@ -9,6 +9,108 @@ resource "aws_sns_topic_subscription" "email" {
   endpoint  = var.alert_email
 }
 
+# ── SNS -> Lambda -> Telegram Bot ($0/mo under AWS Lambda Free Tier) ─────────
+data "archive_file" "telegram_alert" {
+  count       = var.enable_telegram_alerts ? 1 : 0
+  type        = "zip"
+  source_file = "${path.module}/lambda/telegram_alert.py"
+  output_path = "${path.module}/.terraform/telegram_alert.zip"
+}
+
+resource "aws_cloudwatch_log_group" "telegram_lambda" {
+  count             = var.enable_telegram_alerts ? 1 : 0
+  name              = "/aws/lambda/${local.name_prefix}-telegram-alert"
+  retention_in_days = 14
+}
+
+data "aws_iam_policy_document" "lambda_assume" {
+  count = var.enable_telegram_alerts ? 1 : 0
+  statement {
+    actions = ["sts:AssumeRole"]
+    principals {
+      type        = "Service"
+      identifiers = ["lambda.amazonaws.com"]
+    }
+  }
+}
+
+resource "aws_iam_role" "telegram_lambda" {
+  count              = var.enable_telegram_alerts ? 1 : 0
+  name               = "${local.name_prefix}-telegram-alert-role"
+  assume_role_policy = data.aws_iam_policy_document.lambda_assume[0].json
+}
+
+data "aws_iam_policy_document" "telegram_lambda" {
+  count = var.enable_telegram_alerts ? 1 : 0
+
+  statement {
+    sid = "CloudWatchLogs"
+    actions = [
+      "logs:CreateLogStream",
+      "logs:PutLogEvents",
+    ]
+    resources = ["${aws_cloudwatch_log_group.telegram_lambda[0].arn}:*"]
+  }
+
+  statement {
+    sid     = "ReadTelegramSsmSecrets"
+    actions = ["ssm:GetParameters"]
+    resources = [
+      "arn:aws:ssm:${var.aws_region}:${data.aws_caller_identity.current.account_id}:parameter/ta-admin-infra/${var.env}/TELEGRAM_BOT_TOKEN",
+      "arn:aws:ssm:${var.aws_region}:${data.aws_caller_identity.current.account_id}:parameter/ta-admin-infra/${var.env}/TELEGRAM_CHAT_ID",
+    ]
+  }
+}
+
+resource "aws_iam_policy" "telegram_lambda" {
+  count  = var.enable_telegram_alerts ? 1 : 0
+  name   = "${local.name_prefix}-telegram-alert-policy"
+  policy = data.aws_iam_policy_document.telegram_lambda[0].json
+}
+
+resource "aws_iam_role_policy_attachment" "telegram_lambda" {
+  count      = var.enable_telegram_alerts ? 1 : 0
+  role       = aws_iam_role.telegram_lambda[0].name
+  policy_arn = aws_iam_policy.telegram_lambda[0].arn
+}
+
+resource "aws_lambda_function" "telegram_alert" {
+  count            = var.enable_telegram_alerts ? 1 : 0
+  function_name    = "${local.name_prefix}-telegram-alert"
+  role             = aws_iam_role.telegram_lambda[0].arn
+  handler          = "telegram_alert.handler"
+  runtime          = "python3.12"
+  architectures    = ["arm64"]
+  memory_size      = 128
+  timeout          = 10
+  filename         = data.archive_file.telegram_alert[0].output_path
+  source_code_hash = data.archive_file.telegram_alert[0].output_base64sha256
+
+  environment {
+    variables = {
+      ENV = var.env
+    }
+  }
+
+  depends_on = [aws_cloudwatch_log_group.telegram_lambda]
+}
+
+resource "aws_lambda_permission" "sns_telegram" {
+  count         = var.enable_telegram_alerts ? 1 : 0
+  statement_id  = "AllowExecutionFromSNS"
+  action        = "lambda:InvokeFunction"
+  function_name = aws_lambda_function.telegram_alert[0].function_name
+  principal     = "sns.amazonaws.com"
+  source_arn    = aws_sns_topic.alerts.arn
+}
+
+resource "aws_sns_topic_subscription" "telegram" {
+  count     = var.enable_telegram_alerts ? 1 : 0
+  topic_arn = aws_sns_topic.alerts.arn
+  protocol  = "lambda"
+  endpoint  = aws_lambda_function.telegram_alert[0].arn
+}
+
 # 1. Alert immediately when any failed email/job lands in the SQS Dead-Letter Queue
 resource "aws_cloudwatch_metric_alarm" "sqs_dlq_messages" {
   alarm_name          = "${local.name_prefix}-sqs-dlq-not-empty"

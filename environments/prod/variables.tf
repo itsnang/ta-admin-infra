@@ -62,9 +62,15 @@ variable "mail_from_name" {
 }
 
 variable "alert_email" {
-  description = "Email address for CloudWatch/SNS alerts (SQS DLQ, EC2, RDS). Leave blank to skip email subscription."
+  description = "Optional email address for CloudWatch/SNS alerts. Leave blank to use Telegram only."
   type        = string
   default     = ""
+}
+
+variable "enable_telegram_alerts" {
+  description = "Deploy SNS -> Lambda -> Telegram Bot notifier (reads bot token & chat ID from SSM)"
+  type        = bool
+  default     = true
 }
 
 variable "create_github_oidc_provider" {

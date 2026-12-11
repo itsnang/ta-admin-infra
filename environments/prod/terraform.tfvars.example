@@ -15,8 +15,9 @@ cors_origins   = "https://admin.yourcompany.com"
 mail_from      = "noreply@yourcompany.com"
 mail_from_name = "T.A Coin Admin"
 
-# CloudWatch / SNS alert recipient (remember to click the confirmation link AWS emails you)
-alert_email = "devops@yourcompany.com"
+# CloudWatch / SNS alerts: Telegram Bot (enabled by default) + optional email
+enable_telegram_alerts = true
+alert_email            = "" # Optional: set email if you also want email alerts
 
 # GitHub OIDC CI/CD
 # Set false if the company AWS account already has an OIDC provider for token.actions.githubusercontent.com

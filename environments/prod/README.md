@@ -4,7 +4,7 @@ Everything in `environments/prod/` is pre-configured for the company AWS account
 - `t4g.medium` ARM64 EC2 (0 open inbound ports, Named Cloudflare Tunnel, 30 GB encrypted EBS, 30-day CloudWatch Logs)
 - Private RDS Postgres 16 (`db.t4g.small`, auto-scaling 20→100 GB, 14-day backups, `deletion_protection = true`, `prevent_destroy = true`, verified TLS)
 - Private & Public S3 buckets + **CloudFront OAC** (`PriceClass_200` Singapore/APAC edge) wired automatically to `STORAGE_PUBLIC_URL_BASE`
-- Encrypted SQS + DLQ (TLS-only) + **4 CloudWatch Alarms** (SQS DLQ, EC2 status check, RDS CPU, RDS storage) → SNS email alerts
+- Encrypted SQS + DLQ (TLS-only) + **4 CloudWatch Alarms** (SQS DLQ, EC2 status check, RDS CPU, RDS storage) → **SNS → Lambda → Telegram Bot** (+ optional email)
 - Private **IMMUTABLE** ECR repos (20-image retention) + locked-down `ta-admin-prod-deploy` SSM document (`sha-*` tags only)
 
 ---
@@ -53,7 +53,7 @@ terraform apply
 
 *(If `alert_email` is set, click the **Confirm subscription** link in the email AWS SNS sends you.)*
 
-## 4. Store the 2 Runtime Secrets in SSM (Never in Git or Terraform State)
+## 4. Store Runtime Secrets in SSM (Never in Git or Terraform State)
 
 ```powershell
 # 1. Resend API key for real outgoing staff/incident emails
@@ -69,6 +69,26 @@ aws ssm put-parameter `
   --name "/ta-admin-infra/prod/CLOUDFLARE_TUNNEL_TOKEN" `
   --type SecureString `
   --value "YOUR_CLOUDFLARE_TUNNEL_TOKEN"
+
+# 3. Telegram Bot alerts (from @BotFather + target group/chat ID)
+aws ssm put-parameter `
+  --region ap-southeast-1 `
+  --name "/ta-admin-infra/prod/TELEGRAM_BOT_TOKEN" `
+  --type SecureString `
+  --value "123456789:YOUR_BOT_TOKEN"
+
+aws ssm put-parameter `
+  --region ap-southeast-1 `
+  --name "/ta-admin-infra/prod/TELEGRAM_CHAT_ID" `
+  --type String `
+  --value "-100YOUR_CHAT_ID"
+
+# Optional: send a test Telegram alert via SNS right away!
+aws sns publish `
+  --region ap-southeast-1 `
+  --topic-arn (terraform output -raw alerts_sns_topic_arn) `
+  --subject "Test Alert" `
+  --message "TA Admin Singapore prod monitoring is live!"
 ```
 
 `cloudflared-prod.service` on EC2 automatically picks up the token within 30 seconds and connects your company domain over HTTPS with zero open inbound ports.
