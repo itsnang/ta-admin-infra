@@ -112,7 +112,7 @@ switch ($Action) {
       commands = @(
         'docker ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"',
         'cat /opt/ta-admin/image-tags.env 2>/dev/null || true',
-        'journalctl -u cloudflared-quick --no-pager -n 100 2>/dev/null | grep -oE "https://[a-z0-9-]+\.trycloudflare\.com" | tail -n 1 || echo "Tunnel not started"'
+        "systemctl is-active cloudflared-$EnvName && echo 'Tunnel service: cloudflared-$EnvName (active)' || echo 'Tunnel service: cloudflared-$EnvName (not active)'"
       )
     }
   }

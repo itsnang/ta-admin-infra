@@ -70,7 +70,7 @@ aws ssm put-parameter `
   --type SecureString `
   --value "YOUR_CLOUDFLARE_TUNNEL_TOKEN"
 
-# 3. Telegram Bot alerts (from @BotFather + target group/chat ID)
+# 2. Telegram Bot alerts (from @BotFather + target group/chat ID)
 aws ssm put-parameter `
   --region ap-southeast-1 `
   --name "/ta-admin-infra/prod/TELEGRAM_BOT_TOKEN" `

@@ -1,4 +1,7 @@
-# Copy to `terraform.tfvars` (git-ignored) to enable AWS SES with your temporary personal domain in Dev.
+# Copy to `terraform.tfvars` (git-ignored) to configure your Dev URL and AWS SES domain.
+
+# Public HTTPS URL of your Dev Named Cloudflare Tunnel (used in email links & CORS)
+admin_url = "https://dev-ta-admin.yourdomain.com"
 
 # Your personal domain (Terraform outputs 3 DKIM CNAME records to add in Cloudflare DNS with Proxy OFF)
 ses_domain = "yourdomain.com"
