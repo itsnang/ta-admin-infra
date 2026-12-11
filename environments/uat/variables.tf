@@ -44,8 +44,19 @@ variable "cors_origins" {
   default     = ""
 }
 
+variable "ses_domain" {
+  description = "Domain verified in AWS SES for UAT emails (e.g. yourcompany.com)"
+  type        = string
+}
+
+variable "create_ses_domain_identity" {
+  description = "Keep false if UAT shares the same AWS account and ses_domain already verified by Prod"
+  type        = bool
+  default     = false
+}
+
 variable "mail_from" {
-  description = "Verified Resend sender address for UAT emails (e.g. uat-noreply@company.com)"
+  description = "Verified AWS SES sender address on ses_domain (e.g. uat-noreply@yourcompany.com)"
   type        = string
 }
 

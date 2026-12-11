@@ -21,6 +21,7 @@ locals {
     SWAGGER                 = "true" # Enabled in UAT for QA API testing (disabled in prod)
     ADMIN_URL               = var.admin_url
     CORS_ORIGINS            = var.cors_origins != "" ? var.cors_origins : var.admin_url
+    MAIL_SES_REGION         = var.aws_region
     MAIL_FROM               = var.mail_from
     MAIL_FROM_NAME          = var.mail_from_name
   }

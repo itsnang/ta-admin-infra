@@ -47,3 +47,14 @@ output "ssm_deploy_document_name" {
   description = "Locked-down SSM Command document name invoked by CI and dev.ps1"
   value       = aws_ssm_document.deploy.name
 }
+
+output "ses_dkim_records" {
+  description = "Add these 3 CNAME records to your DNS provider (e.g. Cloudflare, Proxy OFF / DNS only) to verify AWS SES"
+  value = var.ses_domain != "" ? [
+    for token in aws_sesv2_email_identity.domain[0].dkim_signing_attributes[0].tokens : {
+      type  = "CNAME"
+      name  = "${token}._domainkey.${var.ses_domain}"
+      value = "${token}.dkim.amazonses.com"
+    }
+  ] : []
+}

@@ -57,17 +57,13 @@ terraform apply
 
 *(If `alert_email` is set, click the **Confirm subscription** link in the email AWS SNS sends you.)*
 
-## 4. Store Runtime Secrets in SSM (Never in Git or Terraform State)
+## 4. Verify AWS SES DNS & Store Runtime Secrets in SSM
+
+1. Add the 3 `CNAME` records printed by `terraform output ses_dkim_records` into your DNS provider (Cloudflare: set **Proxy OFF / DNS only**), and request **SES Production Access** in AWS Console → SES → Account dashboard so SES can email any staff address.
+2. Store the runtime tunnel & Telegram secrets in SSM (note: **AWS SES needs zero API keys** — EC2 uses its IAM Role):
 
 ```powershell
-# 1. Resend API key for real outgoing staff/incident emails
-aws ssm put-parameter `
-  --region ap-southeast-1 `
-  --name "/ta-admin/prod/MAIL_RESEND_API_KEY" `
-  --type SecureString `
-  --value "re_YOUR_REAL_RESEND_API_KEY"
-
-# 2. Cloudflare Zero Trust Named Tunnel token (point tunnel public hostname -> http://127.0.0.1:3000)
+# 1. Cloudflare Zero Trust Named Tunnel token (point tunnel public hostname -> http://127.0.0.1:3000)
 aws ssm put-parameter `
   --region ap-southeast-1 `
   --name "/ta-admin-infra/prod/CLOUDFLARE_TUNNEL_TOKEN" `

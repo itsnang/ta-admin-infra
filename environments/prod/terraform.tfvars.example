@@ -9,11 +9,13 @@ db_instance_class        = "db.t4g.small" # 2 GB RAM Postgres 16
 db_multi_az              = false          # Set true if automatic Multi-AZ failover is required
 db_backup_retention_days = 14
 
-# App URLs & Email
-admin_url      = "https://admin.yourcompany.com"
-cors_origins   = "https://admin.yourcompany.com"
-mail_from      = "noreply@yourcompany.com"
-mail_from_name = "T.A Coin Admin"
+# App URLs & AWS SES Email (authenticates via EC2 IAM Role — zero email API keys!)
+admin_url                  = "https://admin.yourcompany.com"
+cors_origins               = "https://admin.yourcompany.com"
+ses_domain                 = "yourcompany.com"
+create_ses_domain_identity = true
+mail_from                  = "noreply@yourcompany.com"
+mail_from_name             = "T.A Coin Admin"
 
 # CloudWatch / SNS alerts: Telegram Bot (enabled by default) + optional email
 enable_telegram_alerts = true

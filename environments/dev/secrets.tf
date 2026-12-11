@@ -7,22 +7,29 @@ resource "random_password" "app_secrets" {
 
 locals {
   # Plain config parameters stored in SSM ($0/mo)
-  ssm_config = {
-    DATABASE_HOST          = aws_db_instance.postgres.address
-    DATABASE_PORT          = tostring(aws_db_instance.postgres.port)
-    DATABASE_USERNAME      = aws_db_instance.postgres.username
-    DATABASE_NAME          = aws_db_instance.postgres.db_name
-    DATABASE_SSL           = "true"
-    STORAGE_REGION         = var.aws_region
-    STORAGE_BUCKET         = aws_s3_bucket.app["public"].bucket
-    STORAGE_PRIVATE_BUCKET = aws_s3_bucket.app["private"].bucket
-    SQS_QUEUE_URL          = aws_sqs_queue.jobs.url
-    SQS_REGION             = var.aws_region
-    TRUST_PROXY            = "1"
-    SWAGGER                = var.env != "prod" ? "true" : "false"
-    ADMIN_URL              = var.admin_url
-    CORS_ORIGINS           = var.admin_url
-  }
+  ssm_config = merge(
+    {
+      DATABASE_HOST          = aws_db_instance.postgres.address
+      DATABASE_PORT          = tostring(aws_db_instance.postgres.port)
+      DATABASE_USERNAME      = aws_db_instance.postgres.username
+      DATABASE_NAME          = aws_db_instance.postgres.db_name
+      DATABASE_SSL           = "true"
+      STORAGE_REGION         = var.aws_region
+      STORAGE_BUCKET         = aws_s3_bucket.app["public"].bucket
+      STORAGE_PRIVATE_BUCKET = aws_s3_bucket.app["private"].bucket
+      SQS_QUEUE_URL          = aws_sqs_queue.jobs.url
+      SQS_REGION             = var.aws_region
+      TRUST_PROXY            = "1"
+      SWAGGER                = var.env != "prod" ? "true" : "false"
+      ADMIN_URL              = var.admin_url
+      CORS_ORIGINS           = var.admin_url
+    },
+    var.ses_domain != "" ? {
+      MAIL_SES_REGION = var.aws_region
+      MAIL_FROM       = var.ses_from_email != "" ? var.ses_from_email : "noreply@${var.ses_domain}"
+      MAIL_FROM_NAME  = "T.A Coin Admin (Dev)"
+    } : {},
+  )
 
   # Encrypted SecureString secrets stored in SSM ($0/mo)
   ssm_secrets = merge(

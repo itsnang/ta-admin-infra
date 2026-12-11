@@ -131,15 +131,13 @@ terraform plan
 terraform apply
 ```
 
-### Step 5 — Store Out-of-Band Runtime Secrets in SSM (Never in Git/Terraform)
+### Step 5 — Verify AWS SES DNS & Store Runtime Secrets in SSM
+1. Add the 3 `CNAME` records printed by `terraform output ses_dkim_records` in Cloudflare DNS (**Proxy OFF / DNS only**). In Prod, request **SES Production Access** in AWS Console → SES → Account dashboard (in Dev/Sandbox, click the verification link sent to your `ses_sandbox_test_emails`).
+2. Store the tunnel & Telegram secrets in SSM (**AWS SES requires zero API keys** — EC2 authenticates via its IAM Role):
+
 Replace `<ENV>` with `prod` or `uat`:
 ```powershell
-# 1. Resend API key (app secret)
-aws ssm put-parameter --region ap-southeast-1 --type SecureString `
-  --name "/ta-admin/<ENV>/MAIL_RESEND_API_KEY" `
-  --value "re_YOUR_RESEND_KEY"
-
-# 2. Cloudflare Zero Trust Named Tunnel token (point public hostname -> http://127.0.0.1:3000)
+# 1. Cloudflare Zero Trust Named Tunnel token (point public hostname -> http://127.0.0.1:3000)
 aws ssm put-parameter --region ap-southeast-1 --type SecureString `
   --name "/ta-admin-infra/<ENV>/CLOUDFLARE_TUNNEL_TOKEN" `
   --value "YOUR_CLOUDFLARE_TUNNEL_TOKEN"

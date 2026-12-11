@@ -47,3 +47,21 @@ variable "github_deploy_repos" {
     "repo:itsnang@102608729/ta-admin@1353437485:ref:refs/heads/develop",
   ]
 }
+
+variable "ses_domain" {
+  description = "Temporary personal domain verified in AWS SES for dev emails (e.g. yourdomain.com). Leave blank to stay in log-only mode."
+  type        = string
+  default     = ""
+}
+
+variable "ses_from_email" {
+  description = "Sender address on ses_domain (defaults to noreply@<ses_domain>)"
+  type        = string
+  default     = ""
+}
+
+variable "ses_sandbox_test_emails" {
+  description = "Recipient email addresses to verify while AWS SES Dev is in Sandbox mode"
+  type        = list(string)
+  default     = []
+}

@@ -8,11 +8,13 @@ ec2_instance_type        = "t4g.small"    # 2 GB RAM ARM64 Graviton
 db_instance_class        = "db.t4g.micro" # 1 GB RAM Postgres 16
 db_backup_retention_days = 7
 
-# App URLs & Email
-admin_url      = "https://uat-admin.yourcompany.com"
-cors_origins   = "https://uat-admin.yourcompany.com"
-mail_from      = "uat-noreply@yourcompany.com"
-mail_from_name = "T.A Coin Admin (UAT)"
+# App URLs & AWS SES Email (authenticates via EC2 IAM Role — zero email API keys!)
+admin_url                  = "https://uat-admin.yourcompany.com"
+cors_origins               = "https://uat-admin.yourcompany.com"
+ses_domain                 = "yourcompany.com"
+create_ses_domain_identity = false # Shares Prod's verified SES domain in the same AWS account
+mail_from                  = "uat-noreply@yourcompany.com"
+mail_from_name             = "T.A Coin Admin (UAT)"
 
 # Alerts: Telegram Bot (optional separate UAT group) + optional email
 enable_telegram_alerts = true

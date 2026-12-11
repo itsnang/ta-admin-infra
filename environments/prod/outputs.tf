@@ -57,3 +57,14 @@ output "alerts_sns_topic_arn" {
   description = "SNS Topic ARN receiving CloudWatch alerts (SQS DLQ, EC2, RDS)"
   value       = aws_sns_topic.alerts.arn
 }
+
+output "ses_dkim_records" {
+  description = "Add these 3 CNAME records in DNS (Proxy OFF / DNS only) to verify AWS SES"
+  value = var.ses_domain != "" && var.create_ses_domain_identity ? [
+    for token in aws_sesv2_email_identity.domain[0].dkim_signing_attributes[0].tokens : {
+      type  = "CNAME"
+      name  = "${token}._domainkey.${var.ses_domain}"
+      value = "${token}.dkim.amazonses.com"
+    }
+  ] : []
+}

@@ -1,0 +1,12 @@
+# Copy to `terraform.tfvars` (git-ignored) to enable AWS SES with your temporary personal domain in Dev.
+
+# Your personal domain (Terraform outputs 3 DKIM CNAME records to add in Cloudflare DNS with Proxy OFF)
+ses_domain = "yourdomain.com"
+
+# Optional custom sender (defaults to noreply@<ses_domain>)
+# ses_from_email = "noreply@yourdomain.com"
+
+# Personal inbox(es) to verify while AWS SES Dev is in Sandbox mode (click the confirmation link AWS emails you)
+ses_sandbox_test_emails = [
+  "you@gmail.com",
+]

@@ -87,6 +87,18 @@ data "aws_iam_policy_document" "ec2_app" {
       for lg in values(aws_cloudwatch_log_group.app) : "${lg.arn}:*"
     ]
   }
+
+  statement {
+    sid       = "SesSendEmail"
+    actions   = ["ses:SendEmail", "ses:SendRawEmail"]
+    resources = ["*"]
+
+    condition {
+      test     = "StringLike"
+      variable = "ses:FromAddress"
+      values   = ["*@${var.ses_domain}"]
+    }
+  }
 }
 
 resource "aws_iam_policy" "ec2_app" {

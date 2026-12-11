@@ -50,8 +50,19 @@ variable "cors_origins" {
   default     = ""
 }
 
+variable "ses_domain" {
+  description = "Company domain verified in AWS SES for production emails (e.g. yourcompany.com)"
+  type        = string
+}
+
+variable "create_ses_domain_identity" {
+  description = "Set false if this AWS account already verified ses_domain in SES"
+  type        = bool
+  default     = true
+}
+
 variable "mail_from" {
-  description = "Verified Resend sender address for production emails (e.g. noreply@company.com)"
+  description = "Verified AWS SES sender address on ses_domain (e.g. noreply@yourcompany.com)"
   type        = string
 }
 
