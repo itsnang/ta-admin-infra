@@ -19,11 +19,9 @@ locals {
     SQS_QUEUE_URL          = aws_sqs_queue.jobs.url
     SQS_REGION             = var.aws_region
     TRUST_PROXY            = "1"
-    SWAGGER                = "true"
+    SWAGGER                = var.env != "prod" ? "true" : "false"
     ADMIN_URL              = var.admin_url
     CORS_ORIGINS           = var.admin_url
-    # Internal Docker network URL for ta-admin-next -> ta-admin-api
-    API_URL = "http://api:3000/api/v1"
   }
 
   # Encrypted SecureString secrets stored in SSM ($0/mo)

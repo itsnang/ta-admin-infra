@@ -1,12 +1,13 @@
 ﻿param(
   [Parameter(Mandatory = $true, Position = 0)]
-  [ValidateSet("deploy", "seed", "tunnel", "status")]
+  [ValidateSet("deploy", "sync-scripts", "seed", "status")]
   [string]$Action,
 
   [string]$Email = "admin@ta-admin.dev",
   [string]$Name = "Super Admin",
   [string]$Profile = "ta-admin-dev",
-  [string]$Region = "ap-southeast-2"
+  [string]$Region = "ap-southeast-2",
+  [string]$EnvName = "dev"
 )
 
 $ErrorActionPreference = "Stop"
@@ -15,34 +16,35 @@ $env:PYTHONUTF8 = "1"
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 
 $RepoRoot = Split-Path -Parent $PSScriptRoot
-$TfDir = Join-Path $RepoRoot "environments\dev"
+$TfDir = Join-Path $RepoRoot "environments\$EnvName"
 
-# Read live EC2 ID and S3 bucket from Terraform outputs (no hardcoded IDs)
 Push-Location $TfDir
 try {
   $InstanceId = (terraform output -raw ec2_instance_id).Trim()
-  $PrivateBucket = (terraform output -raw s3_private_bucket).Trim()
+  $DeployDoc  = (terraform output -raw ssm_deploy_document_name).Trim()
 } finally {
   Pop-Location
 }
 
-function Invoke-Ec2 {
-  param([string[]]$Commands)
+function Invoke-SsmDoc {
+  param(
+    [string]$DocumentName,
+    [hashtable]$Parameters
+  )
 
   $tmp = Join-Path $env:TEMP "ta-admin-ssm.json"
-  $payload = @{ commands = $Commands } | ConvertTo-Json -Compress
-  [IO.File]::WriteAllText($tmp, $payload)
+  [IO.File]::WriteAllText($tmp, ($Parameters | ConvertTo-Json -Compress))
 
   $cmdId = aws ssm send-command `
     --no-cli-pager `
     --region $Region `
     --instance-ids $InstanceId `
-    --document-name "AWS-RunShellScript" `
+    --document-name $DocumentName `
     --parameters "file://$tmp" `
     --query "Command.CommandId" `
     --output text
 
-  Write-Host "Running on EC2 ($InstanceId) — command $cmdId ..."
+  Write-Host "Running $DocumentName on EC2 ($InstanceId) — command $cmdId ..."
 
   while ($true) {
     Start-Sleep -Seconds 4
@@ -64,57 +66,54 @@ function Invoke-Ec2 {
 
 switch ($Action) {
   "deploy" {
-    Write-Host "Uploading deploy files to s3://$PrivateBucket/deploy/ ..."
-    aws s3 cp (Join-Path $PSScriptRoot "docker-compose.yml") "s3://$PrivateBucket/deploy/docker-compose.yml" --region $Region --no-cli-pager
-    aws s3 cp (Join-Path $PSScriptRoot "deploy.sh")          "s3://$PrivateBucket/deploy/deploy.sh"          --region $Region --no-cli-pager
+    Invoke-SsmDoc -DocumentName $DeployDoc -Parameters @{
+      service   = @("all")
+      tag       = @("latest")
+      awsRegion = @($Region)
+      env       = @($EnvName)
+    }
+  }
 
-    Invoke-Ec2 @(
-      "set -euo pipefail",
-      "aws s3 cp s3://$PrivateBucket/deploy/docker-compose.yml /opt/ta-admin/docker-compose.yml --region $Region",
-      "aws s3 cp s3://$PrivateBucket/deploy/deploy.sh /opt/ta-admin/deploy.sh --region $Region",
-      "sed -i 's/\r$//' /opt/ta-admin/docker-compose.yml /opt/ta-admin/deploy.sh",
-      "chmod +x /opt/ta-admin/deploy.sh",
-      "/opt/ta-admin/deploy.sh"
-    )
+  "sync-scripts" {
+    # Admin-only helper to push updated docker-compose.yml / deploy.sh directly via SSM (never via app S3 bucket)
+    $composeB64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(((Get-Content -Raw (Join-Path $PSScriptRoot "docker-compose.yml")) -replace "`r`n", "`n")))
+    $deployB64  = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(((Get-Content -Raw (Join-Path $PSScriptRoot "deploy.sh")) -replace "`r`n", "`n")))
+
+    Invoke-SsmDoc -DocumentName "AWS-RunShellScript" -Parameters @{
+      commands = @(
+        "set -euo pipefail",
+        "echo '$composeB64' | base64 -d > /opt/ta-admin/docker-compose.yml",
+        "echo '$deployB64'  | base64 -d > /opt/ta-admin/deploy.sh",
+        "chmod 644 /opt/ta-admin/docker-compose.yml",
+        "chmod 755 /opt/ta-admin/deploy.sh",
+        "chown -R root:root /opt/ta-admin",
+        "echo 'Synced /opt/ta-admin/docker-compose.yml and deploy.sh'"
+      )
+    }
   }
 
   "seed" {
-    Invoke-Ec2 @(
-      "set -euo pipefail",
-      'API_CID=$(docker ps --filter "label=com.docker.compose.service=api" -q)',
-      'test -n "$API_CID" || { echo "API container is not running"; exit 1; }',
-      'docker exec "$API_CID" npm run prod:departments',
-      "docker exec -e EMAIL='$Email' -e NAME='$Name' `"`$API_CID`" npm run prod:superadmin"
-    )
-  }
+    if ($Email -notmatch '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$') { throw "Invalid Email format" }
+    if ($Name  -notmatch '^[A-Za-z0-9 ._-]{1,80}$')                        { throw "Invalid Name format" }
 
-  "tunnel" {
-    Invoke-Ec2 @(
-      "set -euo pipefail",
-      'CF_BIN=$(command -v cloudflared)',
-      'cat <<EOF > /etc/systemd/system/cloudflared-quick.service',
-      '[Unit]',
-      'Description=Cloudflare Quick Tunnel (dev)',
-      'After=network-online.target docker.service',
-      'Wants=network-online.target',
-      '[Service]',
-      'ExecStart=${CF_BIN} tunnel --no-autoupdate --url http://127.0.0.1:3000',
-      'Restart=always',
-      'RestartSec=5',
-      '[Install]',
-      'WantedBy=multi-user.target',
-      'EOF',
-      'systemctl daemon-reload',
-      'systemctl enable --now cloudflared-quick',
-      'for i in $(seq 1 15); do URL=$(journalctl -u cloudflared-quick --no-pager -n 100 | grep -oE "https://[a-z0-9-]+\.trycloudflare\.com" | tail -n 1 || true); if [ -n "$URL" ]; then echo "LIVE_URL=$URL"; exit 0; fi; sleep 2; done',
-      'echo "Tunnel started — run: journalctl -u cloudflared-quick -n 30"'
-    )
+    Invoke-SsmDoc -DocumentName "AWS-RunShellScript" -Parameters @{
+      commands = @(
+        "set -euo pipefail",
+        'API_CID=$(docker ps --filter "label=com.docker.compose.service=api" -q)',
+        'test -n "$API_CID" || { echo "API container is not running"; exit 1; }',
+        'docker exec "$API_CID" npm run prod:departments',
+        "docker exec -e EMAIL='$Email' -e NAME='$Name' `"`$API_CID`" npm run prod:superadmin"
+      )
+    }
   }
 
   "status" {
-    Invoke-Ec2 @(
-      'docker ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"',
-      'journalctl -u cloudflared-quick --no-pager -n 100 2>/dev/null | grep -oE "https://[a-z0-9-]+\.trycloudflare\.com" | tail -n 1 || echo "Tunnel not started"'
-    )
+    Invoke-SsmDoc -DocumentName "AWS-RunShellScript" -Parameters @{
+      commands = @(
+        'docker ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"',
+        'cat /opt/ta-admin/image-tags.env 2>/dev/null || true',
+        'journalctl -u cloudflared-quick --no-pager -n 100 2>/dev/null | grep -oE "https://[a-z0-9-]+\.trycloudflare\.com" | tail -n 1 || echo "Tunnel not started"'
+      )
+    }
   }
 }

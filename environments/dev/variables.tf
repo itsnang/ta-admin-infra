@@ -1,5 +1,5 @@
 variable "aws_region" {
-  description = "AWS region for the dev environment"
+  description = "AWS region for this environment (ap-southeast-2 for Free Plan dev; ap-southeast-1 for company prod)"
   type        = string
   default     = "ap-southeast-2"
 }
@@ -21,8 +21,29 @@ variable "ec2_instance_type" {
   }
 }
 
+variable "db_instance_class" {
+  description = "RDS Postgres instance size (db.t4g.micro for dev; db.t4g.small+ for prod)"
+  type        = string
+  default     = "db.t4g.micro"
+}
+
+variable "db_backup_retention_days" {
+  description = "Automated RDS backup retention in days (1 max on Free Plan dev; 14-30 in prod)"
+  type        = number
+  default     = 1
+}
+
 variable "admin_url" {
   description = "Public HTTPS URL of the Next.js admin (used by API email links and CORS_ORIGINS)"
   type        = string
   default     = "http://localhost:3000"
+}
+
+variable "github_deploy_repos" {
+  description = "Exact GitHub OIDC sub claims allowed to deploy this environment"
+  type        = list(string)
+  default = [
+    "repo:itsnang@102608729/ta-admin-api@1454785181:ref:refs/heads/develop",
+    "repo:itsnang@102608729/ta-admin@1353437485:ref:refs/heads/develop",
+  ]
 }

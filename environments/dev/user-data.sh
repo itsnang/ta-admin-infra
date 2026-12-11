@@ -22,18 +22,40 @@ usermod -aG docker ec2-user
 # Install pinned Docker Compose v2 plugin (ARM64) with strict fail-on-error
 mkdir -p /usr/local/lib/docker/cli-plugins
 curl -fsSL --retry 3 \
-  "https://github.com/docker/compose/releases/download/${DOCKER_COMPOSE_VERSION}/docker-compose-linux-aarch64" \
+  "https://github.com/docker/compose/releases/download/$${DOCKER_COMPOSE_VERSION}/docker-compose-linux-aarch64" \
   -o /usr/local/lib/docker/cli-plugins/docker-compose
 chmod +x /usr/local/lib/docker/cli-plugins/docker-compose
 
 # Install pinned cloudflared (ARM64)
 curl -fsSL --retry 3 \
-  "https://github.com/cloudflare/cloudflared/releases/download/${CLOUDFLARED_VERSION}/cloudflared-linux-aarch64.rpm" \
+  "https://github.com/cloudflare/cloudflared/releases/download/$${CLOUDFLARED_VERSION}/cloudflared-linux-aarch64.rpm" \
   -o /tmp/cloudflared.rpm
 dnf install -y /tmp/cloudflared.rpm
 rm -f /tmp/cloudflared.rpm
 
-# App folder for docker-compose.yml & runtime env
+# Bootstrap /opt/ta-admin with docker-compose.yml & deploy.sh so fresh EC2 is CI-ready immediately
 mkdir -p /opt/ta-admin
-chown ec2-user:ec2-user /opt/ta-admin
-chmod 775 /opt/ta-admin
+echo "${compose_b64}" | base64 -d > /opt/ta-admin/docker-compose.yml
+echo "${deploy_b64}"  | base64 -d > /opt/ta-admin/deploy.sh
+chmod 644 /opt/ta-admin/docker-compose.yml
+chmod 755 /opt/ta-admin/deploy.sh
+chown -R root:root /opt/ta-admin
+
+# Enable Cloudflare Quick Tunnel systemd unit (for dev; replace with named tunnel token in prod)
+CF_BIN="$(command -v cloudflared)"
+cat <<EOF > /etc/systemd/system/cloudflared-quick.service
+[Unit]
+Description=Cloudflare Quick Tunnel (dev)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+ExecStart=$${CF_BIN} tunnel --no-autoupdate --url http://127.0.0.1:3000
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+EOF
+systemctl daemon-reload
+systemctl enable --now cloudflared-quick

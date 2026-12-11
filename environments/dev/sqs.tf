@@ -19,12 +19,39 @@ resource "aws_sqs_queue" "jobs" {
   })
 }
 
-# Only the main jobs queue is allowed to redrive failed messages into this DLQ
-resource "aws_sqs_queue_redrive_allow_policy" "jobs_dlq" {
-  queue_url = aws_sqs_queue.jobs_dlq.id
+# Enforce HTTPS-only (TLS) in transit for both SQS queues
+data "aws_iam_policy_document" "sqs_tls_only" {
+  for_each = {
+    jobs     = aws_sqs_queue.jobs.arn
+    jobs_dlq = aws_sqs_queue.jobs_dlq.arn
+  }
 
-  redrive_allow_policy = jsonencode({
-    redrivePermission = "byQueue"
-    sourceQueueArns   = [aws_sqs_queue.jobs.arn]
-  })
+  statement {
+    sid     = "DenyInsecureTransport"
+    effect  = "Deny"
+    actions = ["sqs:*"]
+
+    principals {
+      type        = "*"
+      identifiers = ["*"]
+    }
+
+    resources = [each.value]
+
+    condition {
+      test     = "Bool"
+      variable = "aws:SecureTransport"
+      values   = ["false"]
+    }
+  }
+}
+
+resource "aws_sqs_queue_policy" "tls_only" {
+  for_each = {
+    jobs     = aws_sqs_queue.jobs.id
+    jobs_dlq = aws_sqs_queue.jobs_dlq.id
+  }
+
+  queue_url = each.value
+  policy    = data.aws_iam_policy_document.sqs_tls_only[each.key].json
 }

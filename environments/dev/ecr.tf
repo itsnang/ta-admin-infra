@@ -13,7 +13,7 @@ resource "aws_ecr_repository" "app" {
   }
 }
 
-# Keep only the 5 newest images per repo so ECR stays inside the 500 MB Free Tier
+# Keep only the 10 newest images per repo so active tags aren't expired during rapid pushes
 resource "aws_ecr_lifecycle_policy" "app" {
   for_each   = local.ecr_repos
   repository = aws_ecr_repository.app[each.key].name
@@ -22,11 +22,11 @@ resource "aws_ecr_lifecycle_policy" "app" {
     rules = [
       {
         rulePriority = 1
-        description  = "Keep last 5 images"
+        description  = "Keep last 10 images"
         selection = {
           tagStatus   = "any"
           countType   = "imageCountMoreThan"
-          countNumber = 5
+          countNumber = 10
         }
         action = { type = "expire" }
       }

@@ -15,7 +15,7 @@ resource "aws_db_instance" "postgres" {
 
   engine         = "postgres"
   engine_version = "16"
-  instance_class = "db.t4g.micro"
+  instance_class = var.db_instance_class
 
   allocated_storage = 20 # Dev Free Plan cap; set max_allocated_storage = 100 in company prod
   storage_type      = "gp3"
@@ -29,8 +29,8 @@ resource "aws_db_instance" "postgres" {
   vpc_security_group_ids = [aws_security_group.rds.id]
   publicly_accessible    = false # Strictly private inside your VPC
 
-  backup_retention_period = 1    # Free Plan max (we'll set 14–30 in company prod)
-  skip_final_snapshot     = true # Dev only — set false + prevent_destroy = true in prod!
+  backup_retention_period = var.db_backup_retention_days
+  skip_final_snapshot     = var.env != "prod" # Set prevent_destroy = true in prod!
 
   # Prevent AWS minor-version auto-upgrades from causing Terraform drift
   lifecycle {

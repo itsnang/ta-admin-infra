@@ -17,7 +17,10 @@ resource "aws_instance" "app" {
   vpc_security_group_ids = [aws_security_group.ec2.id] # 0 inbound ports open
   iam_instance_profile   = aws_iam_instance_profile.ec2.name
 
-  user_data                   = file("${path.module}/user-data.sh")
+  user_data = templatefile("${path.module}/user-data.sh", {
+    compose_b64 = base64encode(replace(file("${path.module}/../../deploy/docker-compose.yml"), "\r\n", "\n"))
+    deploy_b64  = base64encode(replace(file("${path.module}/../../deploy/deploy.sh"), "\r\n", "\n"))
+  })
   user_data_replace_on_change = false
 
   root_block_device {

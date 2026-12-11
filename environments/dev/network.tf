@@ -12,7 +12,7 @@ resource "aws_vpc" "main" {
   enable_dns_hostnames = true # Required for RDS hostnames inside VPC
 
   tags = {
-    Name = "ta-admin-${var.env}-vpc"
+    Name = "${local.name_prefix}-vpc"
   }
 }
 
@@ -21,7 +21,7 @@ resource "aws_internet_gateway" "main" {
   vpc_id = aws_vpc.main.id
 
   tags = {
-    Name = "ta-admin-${var.env}-igw"
+    Name = "${local.name_prefix}-igw"
   }
 }
 
@@ -33,7 +33,7 @@ resource "aws_subnet" "public_a" {
   map_public_ip_on_launch = true
 
   tags = {
-    Name = "ta-admin-${var.env}-public-a"
+    Name = "${local.name_prefix}-public-a"
   }
 }
 
@@ -47,7 +47,7 @@ resource "aws_subnet" "private" {
   map_public_ip_on_launch = false
 
   tags = {
-    Name = "ta-admin-${var.env}-private-${each.key}"
+    Name = "${local.name_prefix}-private-${each.key}"
   }
 }
 
@@ -56,7 +56,7 @@ resource "aws_route_table" "public" {
   vpc_id = aws_vpc.main.id
 
   tags = {
-    Name = "ta-admin-${var.env}-public-rt"
+    Name = "${local.name_prefix}-public-rt"
   }
 }
 
@@ -73,12 +73,12 @@ resource "aws_route_table_association" "public_a" {
 
 # ── Firewall 1: EC2 Security Group (0 inbound ports, outbound allowed) ────────
 resource "aws_security_group" "ec2" {
-  name        = "ta-admin-${var.env}-ec2-sg"
+  name        = "${local.name_prefix}-ec2-sg"
   description = "No inbound internet access; outbound only for cloudflared, Docker, AWS APIs, and RDS"
   vpc_id      = aws_vpc.main.id
 
   tags = {
-    Name = "ta-admin-${var.env}-ec2-sg"
+    Name = "${local.name_prefix}-ec2-sg"
   }
 }
 
@@ -90,12 +90,12 @@ resource "aws_vpc_security_group_egress_rule" "ec2_all_outbound" {
 
 # ── Firewall 2: RDS Security Group (Postgres 5432 ONLY from EC2 SG) ───────────
 resource "aws_security_group" "rds" {
-  name        = "ta-admin-${var.env}-rds-sg"
+  name        = "${local.name_prefix}-rds-sg"
   description = "Allow Postgres 5432 only from the EC2 app security group"
   vpc_id      = aws_vpc.main.id
 
   tags = {
-    Name = "ta-admin-${var.env}-rds-sg"
+    Name = "${local.name_prefix}-rds-sg"
   }
 }
 

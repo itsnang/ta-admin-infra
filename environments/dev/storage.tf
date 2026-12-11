@@ -4,8 +4,9 @@ locals {
 
 # Creates two buckets: aws_s3_bucket.app["public"] and aws_s3_bucket.app["private"]
 resource "aws_s3_bucket" "app" {
-  for_each = local.buckets
-  bucket   = "${local.name_prefix}-${each.key}-${data.aws_caller_identity.current.account_id}"
+  for_each      = local.buckets
+  bucket        = "${local.name_prefix}-${each.key}-${data.aws_caller_identity.current.account_id}"
+  force_destroy = var.env != "prod"
 }
 
 # Lock down both buckets (public media will be served via CloudFront OAC)

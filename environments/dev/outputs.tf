@@ -1,4 +1,3 @@
-# Values printed after `terraform apply` (you'll plug sqs_queue_url into NestJS SQS_QUEUE_URL)
 output "sqs_queue_url" {
   description = "Main SQS queue URL for ta-admin-api"
   value       = aws_sqs_queue.jobs.url
@@ -19,12 +18,10 @@ output "s3_private_bucket" {
   value       = aws_s3_bucket.app["private"].bucket
 }
 
-
 output "rds_endpoint" {
   description = "Private RDS Postgres hostname (reachable only from EC2 inside the VPC)"
   value       = aws_db_instance.postgres.address
 }
-
 
 output "ec2_instance_id" {
   description = "EC2 instance ID (connect via AWS Console -> EC2 -> Session Manager)"
@@ -39,4 +36,14 @@ output "ecr_api_url" {
 output "ecr_web_url" {
   description = "Private ECR repository URL for ta-admin-next"
   value       = aws_ecr_repository.app["web"].repository_url
+}
+
+output "github_deploy_role_arn" {
+  description = "IAM Role ARN for GitHub Actions OIDC (set as AWS_DEPLOY_ROLE_ARN repo variable)"
+  value       = aws_iam_role.github_deploy.arn
+}
+
+output "ssm_deploy_document_name" {
+  description = "Locked-down SSM Command document name invoked by CI and dev.ps1"
+  value       = aws_ssm_document.deploy.name
 }
