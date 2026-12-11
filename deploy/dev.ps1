@@ -11,6 +11,8 @@
 
 $ErrorActionPreference = "Stop"
 $env:AWS_PROFILE = $Profile
+$env:PYTHONUTF8 = "1"
+[Console]::OutputEncoding = [Text.Encoding]::UTF8
 
 $RepoRoot = Split-Path -Parent $PSScriptRoot
 $TfDir = Join-Path $RepoRoot "environments\dev"
