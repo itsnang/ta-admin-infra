@@ -10,9 +10,10 @@ resource "aws_iam_openid_connect_provider" "github" {
 }
 
 locals {
+  # Exact GitHub OIDC `sub` claims (includes immutable owner_id & repo_id — verified via CloudTrail)
   github_deploy_repos = [
-    "repo:itsnang/ta-admin-api:ref:refs/heads/develop",
-    "repo:itsnang/ta-admin:ref:refs/heads/develop",
+    "repo:itsnang@102608729/ta-admin-api@1454785181:ref:refs/heads/develop",
+    "repo:itsnang@102608729/ta-admin@1353437485:ref:refs/heads/develop",
   ]
 }
 
