@@ -1,0 +1,30 @@
+# Copy this file to `terraform.tfvars` (git-ignored) and fill in your company values before `terraform apply`.
+
+aws_region = "ap-southeast-1" # Singapore
+env        = "prod"
+
+# Compute & Database sizing
+ec2_instance_type        = "t4g.medium"   # 4 GB RAM ARM64 Graviton
+db_instance_class        = "db.t4g.small" # 2 GB RAM Postgres 16
+db_multi_az              = false          # Set true if automatic Multi-AZ failover is required
+db_backup_retention_days = 14
+
+# App URLs & Email
+admin_url      = "https://admin.yourcompany.com"
+cors_origins   = "https://admin.yourcompany.com"
+mail_from      = "noreply@yourcompany.com"
+mail_from_name = "T.A Coin Admin"
+
+# CloudWatch / SNS alert recipient (remember to click the confirmation link AWS emails you)
+alert_email = "devops@yourcompany.com"
+
+# GitHub OIDC CI/CD
+# Set false if the company AWS account already has an OIDC provider for token.actions.githubusercontent.com
+create_github_oidc_provider = true
+
+# Exact OIDC `sub` claims allowed to deploy prod (from main branch).
+# Tip: if GitHub includes numeric owner/repo IDs in your org, check CloudTrail on first run or use the exact IDs.
+github_deploy_repos = [
+  "repo:YOUR_ORG/ta-admin-api:ref:refs/heads/main",
+  "repo:YOUR_ORG/ta-admin:ref:refs/heads/main",
+]
